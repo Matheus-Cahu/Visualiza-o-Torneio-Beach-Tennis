@@ -1,122 +1,133 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { buildBracket, ROUND_NAMES, TEAMS, TOURNAMENT, MOCK_RESULTS, useResults, useTheme, type Match, type Result } from './data'
 
-function App() {
-  const [count, setCount] = useState(0)
+const THEMES = { praia: 'Praia', noturno: 'Noturno', morango: 'Morango', light: 'Light', dark: 'Dark', dracula: 'Dracula', gruvbox: 'Gruvbox' }
+const STATUS_LABEL = { agendado: 'Agendado', ao_vivo: 'Ao vivo', finalizado: 'Finalizado' }
 
+export default function App() {
+  const [hash, setHash] = useState(location.hash)
+  const [theme, setTheme] = useTheme()
+  useEffect(() => {
+    const onHash = () => setHash(location.hash)
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  return hash === '#/admin' ? <Admin theme={theme} setTheme={setTheme} /> : <Bracket theme={theme} setTheme={setTheme} />
+}
+
+type ThemeProps = { theme: string; setTheme: (t: string) => void }
+
+function ThemeSelect({ theme, setTheme }: ThemeProps) {
+  return (
+    <select value={theme} onChange={(e) => setTheme(e.target.value)} aria-label="Tema">
+      {Object.entries(THEMES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+    </select>
+  )
+}
+
+function Bracket({ theme, setTheme }: ThemeProps) {
+  const [results] = useResults()
+  const rounds = buildBracket(TEAMS, results)
+  const champion = rounds.at(-1)![0].winner
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <header>
+        <h1>{TOURNAMENT}</h1>
+        <ThemeSelect theme={theme} setTheme={setTheme} />
+      </header>
+      {champion && <div className="champion">🏆 Campeãs: {champion}</div>}
+      <main className="bracket">
+        {rounds.map((round, r) => (
+          <section className="round" key={r}>
+            <h2>{ROUND_NAMES[r]}</h2>
+            <div className="round-matches">
+              {round.map((m) => <MatchCard key={m.id} m={m} />)}
+            </div>
+          </section>
+        ))}
+      </main>
     </>
   )
 }
 
-export default App
+function MatchCard({ m }: { m: Match }) {
+  const row = (team: string | undefined, score: number) => (
+    <div className={`team ${!team ? 'tbd' : m.winner === team ? 'winner' : ''}`}>
+      <span>{team ?? 'A definir'}</span>
+      {m.status !== 'agendado' && <span className="score">{score}</span>}
+    </div>
+  )
+  return (
+    <div className={`match ${m.status}`}>
+      {m.status === 'ao_vivo' && <span className="badge">● AO VIVO</span>}
+      {row(m.a_team, m.a)}
+      {row(m.b_team, m.b)}
+    </div>
+  )
+}
+
+function Admin({ theme, setTheme }: ThemeProps) {
+  const [results, setResults] = useResults()
+  const rounds = buildBracket(TEAMS, results)
+  const update = (m: Match, patch: Partial<Result>) =>
+    setResults({ ...results, [m.id]: { a: m.a, b: m.b, status: m.status, ...patch } })
+
+  return (
+    <>
+      <header>
+        <h1>Admin · {TOURNAMENT}</h1>
+        <div className="side">
+          <ThemeSelect theme={theme} setTheme={setTheme} />
+          <button onClick={() => confirm('Restaurar dados de exemplo?') && setResults(MOCK_RESULTS)}>Restaurar mock</button>
+          <a href="#/">Ver chaveamento</a>
+        </div>
+      </header>
+      <main className="admin">
+        {rounds.map((round, r) => (
+          <section key={r}>
+            <h2>{ROUND_NAMES[r]}</h2>
+            {round.map((m) => {
+              const ready = !!m.a_team && !!m.b_team
+              const editable = ready && m.status === 'ao_vivo'
+              const score = (side: 'a' | 'b') => (
+                <>
+                  <button disabled={!editable || m[side] === 0} onClick={() => update(m, { [side]: m[side] - 1 })} aria-label="Menos um game">−</button>
+                  <span className="score">{m[side]}</span>
+                  <button disabled={!editable} onClick={() => update(m, { [side]: m[side] + 1 })} aria-label="Mais um game">+</button>
+                </>
+              )
+              return (
+                <div key={m.id} className={`admin-match ${m.status}`}>
+                  <div className="side">
+                    <strong>{m.a_team ?? 'A definir'}</strong>
+                    {score('a')}
+                  </div>
+                  <div className="controls">
+                    <span>{STATUS_LABEL[m.status]}</span>
+                    {m.status === 'agendado' && (
+                      <button className="primary" disabled={!ready} onClick={() => update(m, { status: 'ao_vivo' })}>Iniciar</button>
+                    )}
+                    {m.status === 'ao_vivo' && (
+                      <button className="primary" disabled={m.a === m.b} title={m.a === m.b ? 'Empate: não é possível finalizar' : ''}
+                        onClick={() => update(m, { status: 'finalizado' })}>Finalizar</button>
+                    )}
+                    {m.status === 'finalizado' && (
+                      <button onClick={() => update(m, { status: 'ao_vivo' })}>Reabrir</button>
+                    )}
+                  </div>
+                  <div className="side">
+                    {score('b')}
+                    <strong>{m.b_team ?? 'A definir'}</strong>
+                  </div>
+                </div>
+              )
+            })}
+          </section>
+        ))}
+      </main>
+    </>
+  )
+}

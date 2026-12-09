@@ -1,0 +1,87 @@
+/* Temas: cada um só define as variáveis. Para criar um novo, copie um bloco,
+   troque o nome em data-theme e adicione-o em THEMES (App.tsx). */
+
+:root,
+[data-theme='praia'] {
+  --bg: #fdf6e3;
+  --surface: #ffffff;
+  --text: #1f3a4d;
+  --muted: #7a8b99;
+  --border: #e6d9b8;
+  --primary: #0e7c9b;
+  --primary-text: #ffffff;
+  --live: #f2994a;
+  --winner: #0e7c9b;
+}
+
+[data-theme='noturno'] {
+  --bg: #0f1420;
+  --surface: #1a2233;
+  --text: #e8edf5;
+  --muted: #8592a8;
+  --border: #2a3550;
+  --primary: #c6f432;
+  --primary-text: #0f1420;
+  --live: #ff4d6d;
+  --winner: #c6f432;
+}
+
+[data-theme='morango'] {
+  --bg: #fff0f3;
+  --surface: #ffffff;
+  --text: #4a1020;
+  --muted: #a06a78;
+  --border: #f6c6d2;
+  --primary: #d7263d;
+  --primary-text: #ffffff;
+  --live: #2e9e4f;
+  --winner: #d7263d;
+}
+
+[data-theme='light'] {
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --muted: #6b6b6b;
+  --border: #dddddd;
+  --primary: #2563eb;
+  --primary-text: #ffffff;
+  --live: #dc2626;
+  --winner: #2563eb;
+}
+
+[data-theme='dark'] {
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --text: #e6e6e6;
+  --muted: #9a9a9a;
+  --border: #333333;
+  --primary: #60a5fa;
+  --primary-text: #121212;
+  --live: #f87171;
+  --winner: #60a5fa;
+}
+
+[data-theme='dracula'] {
+  --bg: #282a36;
+  --surface: #44475a;
+  --text: #f8f8f2;
+  --muted: #6272a4;
+  --border: #6272a4;
+  --primary: #bd93f9;
+  --primary-text: #282a36;
+  --live: #ff5555;
+  --winner: #50fa7b;
+}
+
+[data-theme='gruvbox'] {
+  --bg: #282828;
+  --surface: #3c3836;
+  --text: #ebdbb2;
+  --muted: #a89984;
+  --border: #504945;
+  --primary: #fabd2f;
+  --primary-text: #282828;
+  --live: #fb4934;
+  --winner: #b8bb26;
+}
