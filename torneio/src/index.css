@@ -17,7 +17,8 @@ header {
   padding: 1rem 2rem;
   border-bottom: 2px solid var(--border);
 }
-header h1 { margin: 0; font-size: 1.6rem; }
+header h1 { margin: 0; font-size: 1.6rem; display: flex; align-items: center; gap: 0.5rem; }
+.logo { width: 1.6em; height: 1.6em; }
 header a { color: var(--primary); }
 
 button, select {
@@ -45,7 +46,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   display: flex;
   flex-direction: column;
 }
-.round h2 { text-align: center; font-size: 1rem; color: var(--muted); text-transform: uppercase; }
+.round h3 { text-align: center; font-size: 1rem; color: var(--muted); text-transform: uppercase; }
 .round-matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; }
 
 .match {
@@ -100,3 +101,38 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .side:last-of-type { justify-content: flex-end; }
 .side .score { font-size: 1.5rem; min-width: 2ch; text-align: center; }
 .controls { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; }
+.round.final { flex: 1.2; }
+.round.final .match:not(.ao_vivo) { box-shadow: 0 0 0 2px var(--winner); }
+
+/* Fase de grupos e chaves */
+.aviso { text-align: center; color: var(--muted); }
+.fase { margin: 1.5rem 2rem 0; padding-bottom: 0.3rem; border-bottom: 2px solid var(--border); }
+.fase.ouro { border-color: #d4a017; }
+.fase.prata { border-color: #a8b0b8; }
+.grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+  padding: 1.5rem 2rem;
+}
+.grupo { display: flex; flex-direction: column; gap: 0.6rem; }
+.grupo h3 { margin: 0; }
+.grupo table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; }
+.grupo th, .grupo td { padding: 0.35rem 0.6rem; text-align: center; border-bottom: 1px solid var(--border); }
+.grupo th:nth-child(2), .grupo td:nth-child(2) { text-align: left; }
+.grupo th { color: var(--muted); font-size: 0.8rem; }
+.grupo tr.ouro td:first-child { box-shadow: inset 4px 0 #d4a017; }
+.grupo tr.prata td:first-child { box-shadow: inset 4px 0 #a8b0b8; }
+.grupo .team { font-size: 0.95rem; padding: 0.4rem 0.8rem; }
+
+/* Cadastros e avisos */
+input { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.cadastro { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
+.cadastro input { flex: 1; min-width: 10rem; }
+.lista { width: 100%; border-collapse: collapse; padding: 0; list-style: none; }
+.lista td, .lista th, .lista li { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+.lista li { display: flex; justify-content: space-between; align-items: center; }
+.nota { color: var(--muted); font-size: 0.9rem; }
+.msg { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 10; margin: 0; padding: 0.5rem 1rem; max-width: 90vw; background: var(--surface); border: 1px solid var(--primary); border-radius: 8px; }
+.msg button { padding: 0 0.5rem; margin-left: 0.5rem; }
+.quadra { font-size: 0.75rem; color: var(--muted); }
