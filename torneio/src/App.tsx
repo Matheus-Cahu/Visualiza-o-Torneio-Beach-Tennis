@@ -101,7 +101,9 @@ export default function App() {
           {admin && view && <>
             <button className="primary" disabled={sorteadas} onClick={() => api.sortear()}
               title={sorteadas ? 'Chaves já sorteadas' : 'Sorteia as duplas mistas de Ouro (1º e 2º de cada grupo) e Prata (3º e 4º)'}>Sortear chaves</button>
-            <button onClick={() => confirm('Apagar tudo e restaurar dados de exemplo?') && api.reset()}>Restaurar mock</button>
+            <button title="Volta à fase de grupos: apaga todos os resultados e desfaz o sorteio das duplas mistas"
+              onClick={() => confirm('Zerar o torneio? Todos os resultados de todos os jogos (grupos e chaves) serão apagados e o sorteio '
+                + 'das duplas mistas será desfeito. Jogadores, grupos e quadras continuam.') && api.zerar()}>Zerar</button>
             <button onClick={() => confirm('Apagar TODOS os jogadores, quadras e resultados? Não dá para desfazer.') && api.limpar()}>Esvaziar banco</button>
           </>}
           <a href={admin ? '#/' : '#/admin'}>{admin ? 'Ver torneio' : 'Admin'}</a>

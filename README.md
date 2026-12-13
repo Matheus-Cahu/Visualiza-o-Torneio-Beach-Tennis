@@ -17,15 +17,16 @@ npm run dev                 # front; /api é redirecionado para a API
 
 Admin em `#/admin` (abas Feminino, Masculino, Chave Ouro, Chave Prata e Identidade do torneio, logo abaixo do topo). Aba "Identidade do torneio": nome do torneio (até 80 caracteres;
 aparece no topo e na aba do navegador; vazio volta ao padrão) e logo (PNG/JPG/WebP/GIF/SVG até 10 MB; aparece no topo
-e na troca automática de tela da tela principal); nome e logo não são apagados por "Restaurar mock"/"Esvaziar banco".
+e na troca automática de tela da tela principal); nome e logo não são apagados por "Zerar"/"Esvaziar banco".
 Abas Feminino/Masculino: cadastro de grupos (uma letra A–Z ou um número 1–99), jogadores (nome, nível,
 categoria e grupo, escolhido num dropdown; máx. 4 por grupo) e quadras, ou "Sortear grupos automaticamente" (grupos de 4
 equilibrados por nível; 8, 12, 16, 20, 24… jogadores; substitui os grupos atuais), quadra e placar de cada jogo,
-"Sortear chaves" (após todos os jogos de grupo dos dois naipes), "Restaurar mock" e "Esvaziar banco" (apaga tudo; o mock só é
-carregado sozinho quando o banco é criado).
+"Sortear chaves" (após todos os jogos de grupo dos dois naipes), "Zerar" (volta à fase de grupos: apaga os resultados de
+todos os jogos, inclusive quadra marcada, e desfaz o sorteio das duplas mistas; jogadores, grupos e quadras ficam) e
+"Esvaziar banco" (apaga tudo). Dados de exemplo (mock) só são carregados sozinhos quando o banco é criado.
 Mudar quem está num grupo (cadastrar/remover jogador com grupo, remover grupo) só é permitido antes de algum jogo da categoria começar.
 
-Toda ação do admin (cadastrar/remover, sortear, lançar placar, quadra, logo, nome, restaurar/esvaziar) mostra um aviso
+Toda ação do admin (cadastrar/remover, sortear, lançar placar, quadra, logo, nome, zerar/esvaziar) mostra um aviso
 por 5 s com "Desfazer" e uma barra listrada que encolhe até ele sumir. Desfazer restaura o banco como estava antes
 da ação; só vale para a última alteração (se alguém mudou algo depois, é recusado). Os códigos de desfazer ficam
 na memória da API: reiniciá-la descarta o desfazer pendente.

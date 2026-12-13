@@ -52,7 +52,7 @@ export function useEstado() {
     enviarLogo: (f: File) => call('PUT', 'logo', f, 'Logo atualizada'),
     removerLogo: () => call('DELETE', 'logo', undefined, 'Logo removida'),
     salvarNome: (nome: string) => call('PUT', 'nome', { nome }, nome.trim() ? 'Nome do torneio atualizado' : 'Nome padrão restaurado'),
-    reset: () => call('POST', 'reset', undefined, 'Dados de exemplo restaurados'),
+    zerar: () => call('POST', 'zerar', undefined, 'Torneio zerado: de volta à fase de grupos'),
     limpar: () => call('POST', 'limpar', undefined, 'Banco esvaziado'),
   }
 }

@@ -165,7 +165,7 @@ const nome = (n: unknown) => {
 async function liberarNaipe(c: pg.PoolClient, g: Genero) {
   await c.query('lock table jogadores, grupos, duplas, resultados in exclusive mode')
   const iniciados = await c.query(`select 1 from resultados where partida like $1 and status <> 'agendado' limit 1`, [`${g}:%`])
-  if (iniciados.rowCount) throw new HttpError(409, 'Os jogos desta categoria já começaram; use "Restaurar mock" para recomeçar')
+  if (iniciados.rowCount) throw new HttpError(409, 'Os jogos desta categoria já começaram; use "Zerar" para voltar ao início da fase de grupos')
   await c.query('delete from resultados where partida like $1', [`${g}:%`])
   await c.query(`delete from resultados where partida ~ '^(ouro|prata):'`)
   await c.query('delete from duplas')
@@ -359,7 +359,7 @@ async function rotas(req: IncomingMessage, res: ServerResponse, send: (status: n
     await db.query('delete from logo')
     return send(200, { ok: true })
   }
-  // Nome do torneio; vazio volta ao nome padrão. Como a logo, não é apagado por "Restaurar mock"/"Esvaziar banco".
+  // Nome do torneio; vazio volta ao nome padrão. Como a logo, não é apagado por "Zerar"/"Esvaziar banco".
   if (route === 'PUT /api/nome') {
     const { nome: n } = await body(req)
     const s = typeof n === 'string' ? n.trim() : ''
@@ -380,8 +380,14 @@ async function rotas(req: IncomingMessage, res: ServerResponse, send: (status: n
     await seed(false)
     return send(200, { ok: true })
   }
-  if (route === 'POST /api/reset') {
-    await seed()
+  // Zerar: volta o torneio para o início da fase de grupos. Apaga todos os resultados (placar, status e quadra de todos
+  // os jogos, de grupos e de chaves) e desfaz o sorteio das duplas mistas. Jogadores, grupos, quadras, nome e logo ficam.
+  if (route === 'POST /api/zerar') {
+    await tx(async (c) => {
+      await c.query('lock table duplas, resultados in exclusive mode')
+      await c.query('delete from resultados')
+      await c.query('delete from duplas')
+    })
     return send(200, { ok: true })
   }
   send(404, { erro: 'Não encontrado' })
