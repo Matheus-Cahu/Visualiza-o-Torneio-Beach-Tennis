@@ -276,6 +276,32 @@ async function rotas(req: IncomingMessage, res: ServerResponse, send: (status: n
     })
     return send(201, { ok: true })
   }
+  if (route === 'PUT /api/jogadores/:id') {
+    const j = await body(req)
+    const g = genero(j.genero)
+    if (!NIVEIS.includes(j.nivel)) throw new HttpError(400, 'Nível inválido')
+    const n = nome(j.nome)
+    const grupo = j.grupo ?? null
+    if (grupo !== null && typeof grupo !== 'string') throw new HttpError(400, 'Grupo inválido')
+    await tx(async (c) => {
+      const old = await c.query('select genero, grupo from jogadores where id = $1', [id])
+      if (!old.rowCount) throw new HttpError(404, 'Jogador não encontrado')
+      const { genero: og, grupo: ogr } = old.rows[0]
+      // Só nome/nível não mexe nos grupos; trocar grupo ou categoria segue a mesma regra do cadastro/remoção.
+      if (og !== g || ogr !== grupo) {
+        if (ogr) await liberarNaipe(c, og)
+        if (grupo !== null) {
+          await liberarNaipe(c, g)
+          if (!(await c.query('select 1 from grupos where genero = $1 and nome = $2', [g, grupo])).rowCount)
+            throw new HttpError(400, `Grupo ${grupo} não existe nesta categoria`)
+          const qtd = (await c.query('select count(*)::int as n from jogadores where genero = $1 and grupo = $2 and id <> $3', [g, grupo, id])).rows[0].n
+          if (qtd >= 4) throw new HttpError(409, `Grupo ${grupo} já tem 4 jogadores`)
+        }
+      }
+      await c.query('update jogadores set nome = $1, nivel = $2, genero = $3, grupo = $4 where id = $5', [n, j.nivel, g, grupo, id])
+    })
+    return send(200, { ok: true })
+  }
   if (route === 'DELETE /api/jogadores/:id') {
     await tx(async (c) => {
       const j = await c.query('select genero, grupo from jogadores where id = $1', [id])

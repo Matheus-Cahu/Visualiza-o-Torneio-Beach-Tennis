@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CATEGORIAS, categoryBracket, GENEROS, groupMatches, grupoNome, groups, jogosNaQuadra, LOGO_MAX_MB, recemFinalizados, naipe, NIVEIS, NOME_MAX, ordemGrupo, partidaId, roundName, standings, TOURNAMENT,
-  type Categoria, type Estado, type Genero, type JogoNaQuadra, type Match, type Nivel, type Quadra, type Result } from './data'
+  type Categoria, type Estado, type Genero, type Jogador, type JogoNaQuadra, type Match, type Nivel, type Quadra, type Result } from './data'
 import { useEstado, useRodizio, useTheme, type Aviso } from './hooks'
 
 const THEMES = { praia: 'Praia', noturno: 'Noturno', morango: 'Morango', light: 'Light', dark: 'Dark', dracula: 'Dracula', gruvbox: 'Gruvbox' }
@@ -450,6 +450,8 @@ function Jogadores({ estado, genero, api }: { estado: Estado; genero: Genero; ap
   const [nivel, setNivel] = useState<Nivel>('iniciante')
   const [cat, setCat] = useState<Genero>(genero)
   const [grupo, setGrupo] = useState('')
+  const [editando, setEditando] = useState<Jogador>() // jogador carregado no formulário para edição
+  const limpar = () => { setNome(''); setEditando(undefined) }
   // Grupos da categoria escolhida no formulário (pode ser outra que a do topo), com quantos jogadores já têm.
   const opcoes = api.estado ? naipe(api.estado, cat) : undefined
   const qtd = (g: string) => opcoes?.jogadores.filter((j) => j.grupo === g).length ?? 0
@@ -458,7 +460,8 @@ function Jogadores({ estado, genero, api }: { estado: Estado; genero: Genero; ap
       <h2>Jogadores · {GENERO_LABEL[genero]}</h2>
       <form className="cadastro" onSubmit={(e) => {
         e.preventDefault()
-        api.addJogador({ nome, nivel, genero: cat, grupo: grupo || null }).then((ok) => ok && setNome(''))
+        const j = { nome, nivel, genero: cat, grupo: grupo || null }
+        ;(editando ? api.editJogador(editando.id, j) : api.addJogador(j)).then((ok) => ok && limpar())
       }}>
         <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome" aria-label="Nome" required maxLength={60} />
         <select value={nivel} onChange={(e) => setNivel(e.target.value as Nivel)} aria-label="Nível">
@@ -470,10 +473,11 @@ function Jogadores({ estado, genero, api }: { estado: Estado; genero: Genero; ap
         <select value={grupo} onChange={(e) => setGrupo(e.target.value)} aria-label="Grupo">
           <option value="">Sem grupo</option>
           {opcoes?.grupos.map((g) => (
-            <option key={g.id} value={g.nome} disabled={qtd(g.nome) >= 4}>Grupo {g.nome} ({qtd(g.nome)}/4)</option>
+            <option key={g.id} value={g.nome} disabled={qtd(g.nome) >= 4 && !(editando?.grupo === g.nome && editando.genero === cat)}>Grupo {g.nome} ({qtd(g.nome)}/4)</option>
           ))}
         </select>
-        <button className="primary">Cadastrar</button>
+        <button className="primary">{editando ? 'Salvar' : 'Cadastrar'}</button>
+        {editando && <button type="button" onClick={limpar}>Cancelar</button>}
       </form>
       <table className="lista">
         <thead><tr><th>Nome</th><th>Nível</th><th>Grupo</th><th /></tr></thead>
@@ -482,7 +486,9 @@ function Jogadores({ estado, genero, api }: { estado: Estado; genero: Genero; ap
           {[...estado.jogadores].sort((x, y) => !x.grupo || !y.grupo ? Number(!x.grupo) - Number(!y.grupo) : ordemGrupo(x.grupo, y.grupo)).map((j) => (
             <tr key={j.id}>
               <td>{j.nome}</td><td>{NIVEL_LABEL[j.nivel]}</td><td>{j.grupo ?? '—'}</td>
-              <td><button onClick={() => api.delJogador(j.id)} aria-label={`Remover ${j.nome}`}>Remover</button></td>
+              <td><button onClick={() => { setEditando(j); setNome(j.nome); setNivel(j.nivel); setCat(j.genero); setGrupo(j.grupo ?? '') }}
+                aria-label={`Editar ${j.nome}`}>Editar</button>{' '}
+                <button onClick={() => api.delJogador(j.id)} aria-label={`Remover ${j.nome}`}>Remover</button></td>
             </tr>
           ))}
         </tbody>

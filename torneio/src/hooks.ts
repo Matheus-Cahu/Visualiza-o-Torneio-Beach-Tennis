@@ -46,6 +46,7 @@ export function useEstado() {
     addGrupo: (genero: Genero, nome: string) => call('POST', 'grupos', { genero, nome }, `Grupo ${nome} cadastrado`),
     delGrupo: (id: number) => call('DELETE', `grupos/${id}`, undefined, 'Grupo removido'),
     addJogador: (j: Pick<Jogador, 'nome' | 'nivel' | 'genero' | 'grupo'>) => call('POST', 'jogadores', j, `${j.nome} cadastrado(a)`),
+    editJogador: (id: number, j: Pick<Jogador, 'nome' | 'nivel' | 'genero' | 'grupo'>) => call('PUT', `jogadores/${id}`, j, `${j.nome} atualizado(a)`),
     delJogador: (id: number) => call('DELETE', `jogadores/${id}`, undefined, 'Jogador removido'),
     addQuadra: (nome: string) => call('POST', 'quadras', { nome }, `${nome} cadastrada`),
     delQuadra: (id: number) => call('DELETE', `quadras/${id}`, undefined, 'Quadra removida'),
