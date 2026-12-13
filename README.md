@@ -3,6 +3,12 @@
 ## Rodando
 
 ```sh
+cd torneio && npm run all   # tudo de uma vez: Postgres, API e front (Ctrl+C para a API e o front)
+```
+
+Ou separado:
+
+```sh
 docker compose up -d        # Postgres
 cd torneio
 npm run server              # API em :3000 (cria as tabelas e o mock na 1ª vez; reinicia sozinha ao editar o código)
