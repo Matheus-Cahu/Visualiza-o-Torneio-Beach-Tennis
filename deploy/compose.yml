@@ -1,0 +1,30 @@
+# Roda na VPS em /opt/torneio/deploy (o CI copia o repo para lá).
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    # Senha fixa: o banco não publica porta, só a API o alcança pela rede interna do compose.
+    environment:
+      POSTGRES_USER: torneio
+      POSTGRES_PASSWORD: torneio
+      POSTGRES_DB: torneio
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "torneio"]
+      interval: 2s
+      retries: 30
+    volumes:
+      - db:/var/lib/postgresql/data
+
+  api:
+    build: ../torneio
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://torneio:torneio@db:5432/torneio
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:
