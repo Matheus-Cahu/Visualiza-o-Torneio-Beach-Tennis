@@ -1,0 +1,45 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: torneio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: torneio/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      # Secrets: VPS_SSH_KEY (chave privada) e VPS_KNOWN_HOSTS (ssh-keyscan da VPS).
+      - name: Deploy na VPS
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS: root@2.25.121.228
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          export RSYNC_RSH="ssh -i ~/.ssh/id_deploy"
+          rsync -az --delete --exclude node_modules --exclude dist torneio deploy "$VPS:/opt/torneio/"
+          rsync -az --delete torneio/dist/ "$VPS:/var/www/torneio/"
+          $RSYNC_RSH "$VPS" 'cd /opt/torneio/deploy && docker compose up -d --build --wait && docker image prune -f'
