@@ -147,13 +147,16 @@ input { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; border: var(
 .msg button { padding: 0.2rem 0.7rem; }
 .msg.erro { border-color: var(--live); }
 .msg-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; transform-origin: left;
+  /* Reserva sem color-mix() para navegadores antigos (Safari/iOS < 16.2). */
+  background: repeating-linear-gradient(-45deg, var(--primary) 0 6px, transparent 6px 12px);
   background: repeating-linear-gradient(-45deg, var(--primary) 0 6px, color-mix(in srgb, var(--primary) 35%, var(--surface)) 6px 12px);
   animation: msg-tempo linear forwards; }
-.msg.erro .msg-tempo { background: repeating-linear-gradient(-45deg, var(--live) 0 6px, color-mix(in srgb, var(--live) 35%, var(--surface)) 6px 12px); }
+.msg.erro .msg-tempo { background: repeating-linear-gradient(-45deg, var(--live) 0 6px, transparent 6px 12px);
+  background: repeating-linear-gradient(-45deg, var(--live) 0 6px, color-mix(in srgb, var(--live) 35%, var(--surface)) 6px 12px); }
 @keyframes msg-tempo { to { transform: scaleX(0); } }
 /* Faixa "QUADRA 1" no topo do card do jogo. */
 .quadra { display: block; padding: 0.25rem 0.9rem; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); border-bottom: var(--borda) solid var(--border); }
+  color: var(--primary); background: var(--surface); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); border-bottom: var(--borda) solid var(--border); }
 
 /* Troca Feminino/Masculino na tela principal: a atual sai subindo e a nova entra de baixo. */
 .troca { animation: troca-entra 0.45s ease-out both; }
