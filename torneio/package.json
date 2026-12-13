@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node server.ts",
+    "all": "docker compose -f ../docker-compose.yaml up -d --wait && (trap 'kill 0' EXIT; npm run server & npm run dev)",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --test tests/*.test.ts",
