@@ -2,6 +2,9 @@
 
 * { box-sizing: border-box; }
 
+/* Espessura das bordas: --borda nas comuns, --borda-forte em separadores e destaques. */
+:root { --borda: 2px; --borda-forte: 4px; }
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -15,17 +18,18 @@ header {
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 2rem;
-  border-bottom: 2px solid var(--border);
+  border-bottom: var(--borda-forte) solid var(--border);
 }
 header h1 { margin: 0; font-size: 1.6rem; display: flex; align-items: center; gap: 0.5rem; }
 .logo { width: 1.6em; height: 1.6em; }
+.logo.propria { width: auto; height: 2.4em; max-width: 8em; object-fit: contain; }
 header a { color: var(--primary); }
 
 button, select {
   font: inherit;
   padding: 0.35rem 0.8rem;
   border-radius: 6px;
-  border: 1px solid var(--border);
+  border: var(--borda) solid var(--border);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
@@ -51,18 +55,19 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .match {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--borda) solid var(--border);
   border-radius: 10px;
   overflow: hidden;
 }
-.match.ao_vivo { border-color: var(--live); box-shadow: 0 0 0 2px var(--live); }
+.match.ao_vivo { border-color: var(--live); box-shadow: 0 0 0 var(--borda) var(--live); }
+.match.bye { opacity: 0.6; border-style: dashed; }
 .team {
   display: flex;
   justify-content: space-between;
   padding: 0.6rem 0.9rem;
   font-size: 1.1rem;
 }
-.team + .team { border-top: 1px solid var(--border); }
+.team + .team { border-top: var(--borda) solid var(--border); }
 .team.winner { font-weight: 700; color: var(--winner); }
 .team.tbd { color: var(--muted); font-style: italic; }
 .score { font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -91,7 +96,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   align-items: center;
   gap: 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--borda) solid var(--border);
   border-radius: 10px;
   padding: 0.8rem 1rem;
   margin-bottom: 0.8rem;
@@ -102,11 +107,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .side .score { font-size: 1.5rem; min-width: 2ch; text-align: center; }
 .controls { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; }
 .round.final { flex: 1.2; }
-.round.final .match:not(.ao_vivo) { box-shadow: 0 0 0 2px var(--winner); }
+.round.final .match:not(.ao_vivo) { box-shadow: 0 0 0 var(--borda) var(--winner); }
 
 /* Fase de grupos e chaves */
 .aviso { text-align: center; color: var(--muted); }
-.fase { margin: 1.5rem 2rem 0; padding-bottom: 0.3rem; border-bottom: 2px solid var(--border); }
+.fase { margin: 1.5rem 2rem 0; padding-bottom: 0.3rem; border-bottom: var(--borda-forte) solid var(--border); }
 .fase.ouro { border-color: #d4a017; }
 .fase.prata { border-color: #a8b0b8; }
 .grupos {
@@ -115,24 +120,215 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   gap: 1.5rem;
   padding: 1.5rem 2rem;
 }
-.grupo { display: flex; flex-direction: column; gap: 0.6rem; }
+.grupo { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem; border-radius: 14px; position: relative;
+  transition: transform 0.6s ease, box-shadow 0.6s ease, background 0.6s ease; }
 .grupo h3 { margin: 0; }
 .grupo table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; }
-.grupo th, .grupo td { padding: 0.35rem 0.6rem; text-align: center; border-bottom: 1px solid var(--border); }
+.grupo th, .grupo td { padding: 0.35rem 0.6rem; text-align: center; border-bottom: var(--borda) solid var(--border); }
 .grupo th:nth-child(2), .grupo td:nth-child(2) { text-align: left; }
 .grupo th { color: var(--muted); font-size: 0.8rem; }
-.grupo tr.ouro td:first-child { box-shadow: inset 4px 0 #d4a017; }
-.grupo tr.prata td:first-child { box-shadow: inset 4px 0 #a8b0b8; }
+.grupo tr.ouro td:first-child { box-shadow: inset 6px 0 #d4a017; }
+.grupo tr.prata td:first-child { box-shadow: inset 6px 0 #a8b0b8; }
 .grupo .team { font-size: 0.95rem; padding: 0.4rem 0.8rem; }
 
 /* Cadastros e avisos */
-input { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+input { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; border: var(--borda) solid var(--border); background: var(--surface); color: var(--text); }
 .cadastro { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
 .cadastro input { flex: 1; min-width: 10rem; }
 .lista { width: 100%; border-collapse: collapse; padding: 0; list-style: none; }
-.lista td, .lista th, .lista li { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+.lista td, .lista th, .lista li { padding: 0.3rem 0.5rem; border-bottom: var(--borda) solid var(--border); text-align: left; }
 .lista li { display: flex; justify-content: space-between; align-items: center; }
 .nota { color: var(--muted); font-size: 0.9rem; }
-.msg { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 10; margin: 0; padding: 0.5rem 1rem; max-width: 90vw; background: var(--surface); border: 1px solid var(--primary); border-radius: 8px; }
-.msg button { padding: 0 0.5rem; margin-left: 0.5rem; }
-.quadra { font-size: 0.75rem; color: var(--muted); }
+/* Aviso de ação feita, com "Desfazer" e barra listrada que encolhe até sumir (duração = AVISO_MS no App.tsx). */
+.msg { position: fixed; bottom: 4rem; left: 50%; transform: translateX(-50%); z-index: 10; margin: 0; max-width: 90vw;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1rem 0.9rem; overflow: hidden;
+  background: var(--surface); border: var(--borda) solid var(--primary); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.msg span { flex: 1; }
+.msg button { padding: 0.2rem 0.7rem; }
+.msg.erro { border-color: var(--live); }
+.msg-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; transform-origin: left;
+  background: repeating-linear-gradient(-45deg, var(--primary) 0 6px, color-mix(in srgb, var(--primary) 35%, var(--surface)) 6px 12px);
+  animation: msg-tempo linear forwards; }
+.msg.erro .msg-tempo { background: repeating-linear-gradient(-45deg, var(--live) 0 6px, color-mix(in srgb, var(--live) 35%, var(--surface)) 6px 12px); }
+@keyframes msg-tempo { to { transform: scaleX(0); } }
+/* Faixa "QUADRA 1" no topo do card do jogo. */
+.quadra { display: block; padding: 0.25rem 0.9rem; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); border-bottom: var(--borda) solid var(--border); }
+
+/* Troca Feminino/Masculino na tela principal: a atual sai subindo e a nova entra de baixo. */
+.troca { animation: troca-entra 0.45s ease-out both; }
+.troca.saindo { animation: troca-sai 0.3s ease-in forwards; } /* duração = SAIDA_MS no App.tsx */
+@keyframes troca-entra { from { opacity: 0; transform: translateY(1rem); } }
+@keyframes troca-sai { to { opacity: 0; transform: translateY(-1rem); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes troca-entra { from { opacity: 0; } }
+  @keyframes troca-sai { to { opacity: 0; } }
+}
+
+/* Vinheta com a logo do torneio entre uma categoria e outra (tempo total = VINHETA_MS no App.tsx). */
+.vinheta { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 1rem;
+  background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.vinheta.visivel { opacity: 1; }
+.vinheta img { max-width: min(70vw, 520px); max-height: 50vh; object-fit: contain; transform: scale(0.85); transition: transform 0.6s ease-out; }
+.vinheta.visivel img { transform: scale(1); }
+.vinheta p { margin: 0; font-size: 2rem; font-weight: 700; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .vinheta img { transition: none; transform: none; } }
+
+/* Admin: upload da logo */
+.logo-preview { display: block; max-width: 240px; max-height: 120px; object-fit: contain; margin-bottom: 0.8rem; }
+.arquivo { position: relative; display: inline-block; cursor: pointer; padding: 0.35rem 0.8rem; border-radius: 6px;
+  background: var(--primary); color: var(--primary-text); border: var(--borda) solid var(--primary); }
+.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.arquivo:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Letreiro de noticiário no rodapé da tela principal. */
+.letreiro-espaco { height: 3.2rem; }
+.letreiro { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: stretch; height: 2.8rem;
+  background: var(--surface); border-top: var(--borda-forte) solid var(--primary); font-size: 1.1rem; }
+.letreiro .rotulo { display: flex; align-items: center; padding: 0 1rem; font-weight: 800; letter-spacing: 0.05em; white-space: nowrap;
+  background: var(--primary); color: var(--primary-text); }
+.letreiro .trilho { flex: 1; overflow: hidden; display: flex; align-items: center; }
+.letreiro .faixa { display: flex; width: max-content; animation: letreiro linear infinite; }
+.letreiro .faixa > div { display: flex; }
+.letreiro .item { white-space: nowrap; padding: 0 1.5rem; border-right: var(--borda) solid var(--border); }
+.letreiro .item b { margin-right: 0.4rem; }
+.letreiro .vivo { color: var(--live); }
+.letreiro .placar { margin-left: 0.4rem; color: var(--live); }
+.letreiro:hover .faixa { animation-play-state: paused; }
+@keyframes letreiro { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .letreiro .faixa { animation: none; }
+  .letreiro .faixa > div[aria-hidden] { display: none; }
+  .letreiro .trilho { overflow-x: auto; }
+}
+
+/* 1. Placar pulsa quando muda (a classe só entra depois da carga da página). */
+.score.pulsa { display: inline-block; animation: pulsa 0.9s ease-out; }
+@keyframes pulsa {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.6); color: var(--live); text-shadow: 0 0 12px var(--live); }
+  100% { transform: scale(1); }
+}
+
+/* 2. AO VIVO: ponto piscando e card "respirando". */
+.ponto { display: inline-block; animation: piscar 1.2s ease-in-out infinite; }
+@keyframes piscar { 50% { opacity: 0.2; transform: scale(0.7); } }
+.match.ao_vivo { animation: respirar 2s ease-in-out infinite; }
+@keyframes respirar {
+  50% { box-shadow: 0 0 0 var(--borda) var(--live), 0 0 18px 4px color-mix(in srgb, var(--live) 45%, transparent); }
+}
+
+/* 4. Grupo em destaque (rodízio). */
+.grupo.destaque { z-index: 1; transform: scale(1.03); background: color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow: 0 0 0 var(--borda-forte) var(--primary); }
+.grupo.destaque h3 { color: var(--primary); }
+
+/* 5. Aviso de fim de jogo / campeões e confete. */
+.festa { position: fixed; top: 5.5rem; left: 50%; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
+  min-width: min(90vw, 28rem); max-width: 90vw; padding: 0.9rem 1.6rem; text-align: center;
+  background: var(--surface); color: var(--text); border: var(--borda-forte) solid var(--winner); border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); animation: festa 6s ease both; }
+.festa small { color: var(--muted); font-size: 0.95rem; }
+.festa strong { font-size: 1.8rem; color: var(--winner); }
+.festa span { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.festa.campea { border-color: #d4a017; }
+.festa.campea strong { font-size: 2.2rem; }
+@keyframes festa {
+  0% { opacity: 0; transform: translate(-50%, -150%); }
+  8% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+  12%, 90% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -150%); }
+}
+.confete { position: fixed; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+.confete span { position: absolute; top: -5vh; border-radius: 2px; animation: cair linear forwards; }
+@keyframes cair { to { transform: translateY(110vh) rotate(var(--giro)); } }
+
+/* 8. Bolinhas de tênis no fundo. */
+.fundo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--primary); opacity: 0.07; }
+.fundo svg { position: absolute; animation: flutuar linear infinite; }
+@keyframes flutuar {
+  25% { transform: translate(60px, -40px) rotate(90deg); }
+  50% { transform: translate(0, -90px) rotate(180deg); }
+  75% { transform: translate(-60px, -40px) rotate(270deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score.pulsa, .ponto, .match.ao_vivo, .fundo svg { animation: none; }
+  .grupo { transition: none; }
+  .grupo.destaque { transform: none; }
+  .confete { display: none; }
+  .festa { animation: festa-calma 6s ease both; }
+  @keyframes festa-calma { 0%, 100% { opacity: 0; transform: translateX(-50%); } 8%, 90% { opacity: 1; transform: translateX(-50%); } }
+}
+
+/* Abas do admin. */
+.abas { display: flex; gap: 0.3rem; padding: 0.8rem 2rem 0; border-bottom: var(--borda) solid var(--border); overflow-x: auto; }
+.abas button { border-radius: 8px 8px 0 0; border-bottom: none; white-space: nowrap; color: var(--muted); }
+.abas button[aria-current='page'] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 700; }
+
+/* ===== Tablets e celulares: só media queries; acima de 1024px (PC/telão) nada muda. ===== */
+
+/* Tablet (até 1024px): topo quebra em linhas, menos respiro nas laterais, chave rolando de lado por rodada. */
+@media (max-width: 1024px) {
+  header { flex-wrap: wrap; padding: 0.8rem 1rem; }
+  header .side { flex-wrap: wrap; justify-content: flex-end; }
+  .fase { margin: 1.2rem 1rem 0; }
+  .grupos { padding: 1rem; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .bracket { gap: 1.2rem; padding: 1rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .round { min-width: 200px; scroll-snap-align: start; }
+  .admin { padding: 1rem; }
+  .abas { padding: 0.6rem 1rem 0; }
+  .festa { top: 1rem; }
+}
+
+/* Celular (até 640px). */
+@media (max-width: 640px) {
+  header { flex-direction: column; align-items: stretch; gap: 0.6rem; padding: 0.6rem 0.8rem; }
+  header h1 { font-size: 1.15rem; justify-content: center; text-align: center; }
+  header .side { justify-content: center; gap: 0.4rem; }
+  header .side select, header .side button { flex: 1 1 auto; }
+  header .side a { align-self: center; padding: 0.4rem; }
+  /* Alvos de toque maiores (≈ 40px) e 16px nos campos para o iOS não dar zoom ao focar. */
+  button, select, input, .arquivo { min-height: 2.5rem; font-size: 1rem; }
+
+  .fase { margin: 1rem 0.8rem 0; font-size: 1.2rem; }
+  .grupos { grid-template-columns: 1fr; padding: 0.8rem; }
+  .grupo.destaque { transform: none; } /* sem ampliar: não estoura a largura da tela */
+  .grupo th, .grupo td { padding: 0.35rem 0.4rem; }
+
+  /* Chave: uma rodada por "página", deslizando com o dedo. */
+  .bracket { gap: 0.8rem; padding: 0.8rem; scroll-snap-type: x mandatory; }
+  .round { flex: 0 0 82vw; min-width: 0; }
+  .round.final { flex: 0 0 82vw; }
+  .team { font-size: 1rem; padding: 0.5rem 0.7rem; gap: 0.5rem; }
+  .champion { font-size: 1.3rem; padding: 0.8rem; }
+
+  /* Admin: placares lado a lado e os controles do jogo numa linha embaixo. */
+  .admin { padding: 0.8rem; }
+  .admin-match { grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.7rem; }
+  .admin-match .side { flex-wrap: wrap; gap: 0.3rem; }
+  .admin-match .side strong { flex-basis: 100%; }
+  .admin-match .side:last-of-type strong { order: 1; text-align: right; } /* nome acima do placar também à direita */
+  .admin-match .controls { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .admin-match .side button { min-width: 2.5rem; }
+  .cadastro > * { flex: 1 1 100%; }
+  /* Abas em duas linhas, todas à vista (sem rolar de lado). */
+  .abas { flex-wrap: wrap; padding: 0.6rem 0.8rem; gap: 0.4rem; }
+  .abas button { flex: 1 1 40%; border-radius: 8px; border-bottom: var(--borda) solid var(--border); }
+  .lista td, .lista th, .lista li { padding: 0.35rem 0.3rem; }
+  .lista li { gap: 0.5rem; }
+
+  .letreiro { height: 2.4rem; font-size: 0.95rem; }
+  .letreiro-espaco { height: 2.8rem; }
+  .letreiro .rotulo { padding: 0 0.6rem; font-size: 0.8rem; }
+  .letreiro .item { padding: 0 1rem; }
+  .msg { bottom: 3.2rem; width: 92vw; flex-wrap: wrap; }
+
+  .festa { padding: 0.7rem 1rem; }
+  .festa strong { font-size: 1.3rem; }
+  .festa.campea strong { font-size: 1.5rem; }
+  .festa span { font-size: 1.1rem; }
+  .vinheta p { font-size: 1.4rem; }
+  .fundo svg { max-width: 30vw; max-height: 30vw; }
+}

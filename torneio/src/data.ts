@@ -1,26 +1,37 @@
 export type Status = 'agendado' | 'ao_vivo' | 'finalizado'
 export type Result = { a: number; b: number; status: Status; quadra?: number | null }
-export type Match = Result & { id: string; a_team?: string; b_team?: string; winner?: string }
+// `bye`: folga na 1ª rodada da chave (uma dupla sem adversária, que avança direto).
+export type Match = Result & { id: string; a_team?: string; b_team?: string; winner?: string; bye?: boolean }
 export type Categoria = 'ouro' | 'prata'
 export type Genero = 'feminino' | 'masculino'
 export type Nivel = 'iniciante' | 'intermediario' | 'avancado'
 export type Jogador = { id: number; nome: string; nivel: Nivel; genero: Genero; grupo: string | null }
-export type Dupla = { id: number; jogador1: number; jogador2: number; genero: Genero; categoria: Categoria; posicao: number }
+// Dupla mista das chaves: jogador1 é a jogadora, jogador2 o jogador; posicao = vaga na 1ª rodada da chave (vagas vazias são folgas).
+export type Dupla = { id: number; jogador1: number; jogador2: number; categoria: Categoria; posicao: number }
 export type Quadra = { id: number; nome: string }
-export type Estado = { jogadores: Jogador[]; duplas: Dupla[]; resultados: Record<string, Result>; quadras: Quadra[] }
+// Nome do grupo é uma letra (A–Z) ou um número (1–99), guardado como string: ele entra no id das partidas (ex.: A-2, 12-0).
+export const GRUPO_NOME = /^([A-Z]|[1-9]\d?)$/
+// Normaliza o que o admin digitou: maiúscula e sem zeros à esquerda ("a" → "A", "07" → "7").
+export const grupoNome = (s: string) => { const t = s.trim().toUpperCase(); return /^\d+$/.test(t) ? String(Number(t)) : t }
+// Ordem natural: 2 antes de 10.
+export const ordemGrupo = (x: string, y: string) => x.localeCompare(y, undefined, { numeric: true })
+export type Grupo = { id: number; nome: string; genero: Genero }
+export type Estado = { jogadores: Jogador[]; duplas: Dupla[]; resultados: Record<string, Result>; quadras: Quadra[]; grupos: Grupo[]; logo: number | null; nome: string | null }
 
-export const TOURNAMENT = 'Torneio de Beach Tennis'
+export const TOURNAMENT = 'Torneio de Beach Tennis' // nome padrão, enquanto o admin não define outro
+export const NOME_MAX = 80
+export const LOGO_MAX_MB = 10 // tamanho máximo da logo do torneio
 export const CATEGORIAS: Categoria[] = ['ouro', 'prata']
 export const STATUS = ['agendado', 'ao_vivo', 'finalizado'] as const
 export const GENEROS: Genero[] = ['feminino', 'masculino']
 export const NIVEIS: Nivel[] = ['iniciante', 'intermediario', 'avancado']
 
-// Mock: 16 jogadoras em 4 grupos (ordem = grupo A, B, C, D) e 8 jogadores ainda sem grupo.
+// Mock: 16 jogadoras em 4 grupos (ordem = grupo A, B, C, D) e 16 jogadores ainda sem grupo (dá para sortear 4 grupos).
 export const MOCK_JOGADORES: Omit<Jogador, 'id'>[] = [
   ...['Ana', 'Bia', 'Carla', 'Duda', 'Fê', 'Gabi', 'Helô', 'Iara',
     'Júlia', 'Lara', 'Mari', 'Nina', 'Paula', 'Rafa', 'Sofia', 'Tati',
   ].map((nome, i) => ({ nome, nivel: NIVEIS[i % 3], genero: 'feminino' as const, grupo: 'ABCD'[Math.floor(i / 4)] })),
-  ...['Bruno', 'Caio', 'Davi', 'Edu', 'Fábio', 'Gui', 'Hugo', 'Igor']
+  ...['Bruno', 'Caio', 'Davi', 'Edu', 'Fábio', 'Gui', 'Hugo', 'Igor', 'João', 'Leo', 'Mateus', 'Nico', 'Otto', 'Pedro', 'Rui', 'Téo']
     .map((nome, i) => ({ nome, nivel: NIVEIS[i % 3], genero: 'masculino' as const, grupo: null })),
 ]
 export const MOCK_QUADRAS = ['Quadra 1', 'Quadra 2']
@@ -42,7 +53,8 @@ export const roundName = (r: number, total: number) =>
   ['Final', 'Semifinal', 'Quartas de final', 'Oitavas de final'][total - 1 - r] ?? `Rodada ${r + 1}`
 
 // Chaves derivadas dos resultados: o vencedor da partida i vai para a partida i/2 da rodada seguinte.
-export function buildBracket(teams: (string | undefined)[], results: Record<string, Result>, prefix = ''): Match[][] {
+// Na 1ª rodada, `null` é vaga vazia (folga): a outra dupla avança sem jogar. `undefined` é "a definir".
+export function buildBracket(teams: (string | null | undefined)[], results: Record<string, Result>, prefix = ''): Match[][] {
   const rounds: Match[][] = []
   let entrants = teams
   for (let r = 0; entrants.length > 1; r++) {
@@ -50,8 +62,12 @@ export function buildBracket(teams: (string | undefined)[], results: Record<stri
     for (let i = 0; i < entrants.length; i += 2) {
       const id = `${prefix}${r}-${i / 2}`
       const res = results[id] ?? EMPTY
-      const [a_team, b_team] = [entrants[i], entrants[i + 1]]
-      round.push({ id, a_team, b_team, ...res, winner: winnerOf(res, a_team, b_team) })
+      const [a, b] = [entrants[i], entrants[i + 1]]
+      if (a === null || b === null) {
+        round.push({ id, ...EMPTY, a_team: a ?? undefined, b_team: b ?? undefined, winner: a ?? b ?? undefined, bye: true })
+        continue
+      }
+      round.push({ id, a_team: a, b_team: b, ...res, winner: winnerOf(res, a, b) })
     }
     rounds.push(round)
     entrants = round.map((m) => m.winner)
@@ -59,12 +75,12 @@ export function buildBracket(teams: (string | undefined)[], results: Record<stri
   return rounds
 }
 
-// Visão de um naipe: só os jogadores e duplas dele, e resultados sem o prefixo `${genero}:`.
+// Visão de um naipe: só os jogadores e grupos dele, e resultados sem o prefixo `${genero}:` (as duplas mistas não mudam).
 export function naipe(e: Estado, genero: Genero): Estado {
   const p = `${genero}:`
   return { ...e,
     jogadores: e.jogadores.filter((j) => j.genero === genero),
-    duplas: e.duplas.filter((d) => d.genero === genero),
+    grupos: e.grupos.filter((g) => g.genero === genero).sort((x, y) => ordemGrupo(x.nome, y.nome)),
     resultados: Object.fromEntries(Object.entries(e.resultados).filter(([k]) => k.startsWith(p)).map(([k, r]) => [k.slice(p.length), r])) }
 }
 
@@ -81,7 +97,7 @@ const NIVEL_ORDEM: Record<Nivel, number> = { avancado: 0, intermediario: 1, inic
 // Grupos de 4 equilibrados: embaralha, ordena por nível (sort estável) e distribui em serpentina (A B C D D C B A ...).
 export function sortearGrupos(js: Jogador[], random = Math.random): { id: number; grupo: string }[] {
   const n = js.length / 4
-  if (!Number.isInteger(n) || n < 2 || n > 16 || n & (n - 1)) throw new Error('São necessários 8, 16, 32 ou 64 jogadores para formar os grupos')
+  if (!Number.isInteger(n) || n < 2 || n > 26) throw new Error('São necessários de 8 a 104 jogadores, em múltiplo de 4 (8, 12, 16, 20, 24…), para formar os grupos')
   return shuffle([...js], random).sort((x, y) => NIVEL_ORDEM[x.nivel] - NIVEL_ORDEM[y.nivel]).map((j, i) => {
     const k = i % n
     return { id: j.id, grupo: String.fromCharCode(65 + (Math.floor(i / n) % 2 ? n - 1 - k : k)) }
@@ -91,15 +107,16 @@ export function sortearGrupos(js: Jogador[], random = Math.random): { id: number
 export function groups(jogadores: Jogador[]): [string, Jogador[]][] {
   const map = new Map<string, Jogador[]>()
   for (const j of [...jogadores].sort((x, y) => x.id - y.id)) if (j.grupo) map.set(j.grupo, [...(map.get(j.grupo) ?? []), j])
-  return [...map].sort(([x], [y]) => x.localeCompare(y))
+  return [...map].sort(([x], [y]) => ordemGrupo(x, y))
 }
 
-// Grupo de 4: as 3 formas de dividir em duas duplas, todas contra todas.
+// Grupo de 4: as 3 formas de dividir em duas duplas, todas contra todas. Grupo incompleto ainda não tem jogos.
 const PAIRS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]]
 
 export type GroupMatch = Match & { a_ids: number[]; b_ids: number[] }
 
 export function groupMatches(grupo: string, js: Jogador[], results: Record<string, Result>): GroupMatch[] {
+  if (js.length !== 4) return []
   return PAIRS.map(([pa, pb], i) => {
     const id = `${grupo}-${i}`
     const res = results[id] ?? EMPTY
@@ -128,29 +145,103 @@ export function standings(grupo: string, js: Jogador[], results: Record<string, 
   return [...rows.values()].sort((x, y) => y.v - x.v || y.saldo - x.saldo || y.games - x.games)
 }
 
-// 2 melhores de cada grupo vão para a Ouro, 2 últimos para a Prata; duplas sorteadas dentro de cada categoria.
-export function sortear(jogadores: Jogador[], results: Record<string, Result>, random = Math.random): Omit<Dupla, 'id' | 'genero'>[] {
+// Vagas da 1ª rodada de uma chave com n duplas: a chave tem o tamanho da próxima potência de 2 e as folgas
+// ficam espalhadas, uma por jogo (ex.: 12 duplas → 16 vagas, folga nos jogos 0, 2, 4 e 6; nas quartas, cada folga pega um vencedor).
+export function vagas(n: number): number[] {
+  const total = 2 ** Math.ceil(Math.log2(Math.max(n, 2)))
+  const jogos = total / 2
+  const folgas = total - n
+  const comFolga = new Set(Array.from({ length: folgas }, (_, k) => Math.floor((k * jogos) / folgas)))
+  return Array.from({ length: jogos }, (_, i) => comFolga.has(i) ? [2 * i] : [2 * i, 2 * i + 1]).flat()
+}
+
+// Ouro: 1º e 2º de cada grupo; Prata: 3º e 4º; em cada categoria, sorteia duplas mistas (uma jogadora + um jogador).
+// Folgas (quando o nº de duplas não é potência de 2) vão para as duplas com a melhor média da fase de grupos
+// (vitórias, depois saldo, depois games, como na classificação; empate exato fica com a ordem do sorteio),
+// alternando as metades da chave (1ª e 2ª melhores só se cruzam na final). As demais ocupam as outras vagas na ordem do sorteio.
+// Recebe todos os jogadores e os resultados com prefixo de naipe (Estado completo).
+export function sortear(jogadores: Jogador[], resultados: Record<string, Result>, random = Math.random): Omit<Dupla, 'id'>[] {
   if (jogadores.some((j) => !j.grupo)) throw new Error('Há jogadores sem grupo: sorteie os grupos primeiro')
-  const gs = groups(jogadores)
-  // shortcut: sem byes, então nº de grupos tem que ser potência de 2; aceitar outros exige byes no buildBracket.
-  if (gs.length < 2 || gs.length & (gs.length - 1)) throw new Error('O número de grupos precisa ser 2, 4, 8...')
-  const pools: Record<Categoria, number[]> = { ouro: [], prata: [] }
-  for (const [g, js] of gs) {
-    if (js.length !== 4) throw new Error(`Grupo ${g} precisa ter 4 jogadores`)
-    if (groupMatches(g, js, results).some((m) => m.status !== 'finalizado')) throw new Error(`Grupo ${g} ainda tem jogos em aberto`)
-    const st = standings(g, js, results).map((l) => l.jogador.id)
-    pools.ouro.push(st[0], st[1])
-    pools.prata.push(st[2], st[3])
+  const pools = {} as Record<Genero, Record<Categoria, number[]>>
+  const fase1 = new Map<number, Linha>()
+  for (const genero of GENEROS) {
+    const v = naipe({ jogadores, resultados, duplas: [], quadras: [], grupos: [], logo: null, nome: null }, genero)
+    const gs = groups(v.jogadores)
+    const label = genero === 'feminino' ? 'Feminino' : 'Masculino'
+    if (!gs.length) throw new Error(`${label}: nenhum grupo formado`)
+    pools[genero] = { ouro: [], prata: [] }
+    for (const [g, js] of gs) {
+      if (js.length !== 4) throw new Error(`${label}: grupo ${g} precisa ter 4 jogadores`)
+      if (groupMatches(g, js, v.resultados).some((m) => m.status !== 'finalizado')) throw new Error(`${label}: grupo ${g} ainda tem jogos em aberto`)
+      const linhas = standings(g, js, v.resultados)
+      for (const l of linhas) fase1.set(l.jogador.id, l)
+      const st = linhas.map((l) => l.jogador.id)
+      pools[genero].ouro.push(st[0], st[1])
+      pools[genero].prata.push(st[2], st[3])
+    }
   }
+  const [f, m] = [pools.feminino.ouro.length / 2, pools.masculino.ouro.length / 2]
+  if (f !== m) throw new Error(`Feminino tem ${f} grupo(s) e Masculino tem ${m}: é preciso o mesmo número para formar as duplas mistas`)
   return CATEGORIAS.flatMap((categoria) => {
-    const p = shuffle(pools[categoria], random)
-    return Array.from({ length: p.length / 2 }, (_, i) => ({ jogador1: p[2 * i], jogador2: p[2 * i + 1], categoria, posicao: i }))
+    const mulheres = shuffle([...pools.feminino[categoria]], random)
+    const homens = shuffle([...pools.masculino[categoria]], random)
+    const duplas = mulheres.map((jogador1, i) => ({ jogador1, jogador2: homens[i] }))
+    // Média dos dois = soma / 2: comparar somas dá a mesma ordem.
+    const soma = (d: { jogador1: number; jogador2: number }, k: 'v' | 'saldo' | 'games') => fase1.get(d.jogador1)![k] + fase1.get(d.jogador2)![k]
+    const ranking = [...duplas].sort((x, y) => soma(y, 'v') - soma(x, 'v') || soma(y, 'saldo') - soma(x, 'saldo') || soma(y, 'games') - soma(x, 'games'))
+    const pos = vagas(duplas.length)
+    const folgas = pos.filter((p) => p % 2 === 0 && !pos.includes(p + 1))
+    // Ordem das vagas de folga para os cabeças: 1ª, última, penúltima… (ex.: 4 folgas → jogos 0, 6, 4, 2).
+    const ordem = folgas.map((_, k) => folgas[k === 0 ? 0 : folgas.length - k])
+    const cabecas = ranking.slice(0, folgas.length)
+    const resto = pos.filter((p) => !folgas.includes(p))
+    return [
+      ...cabecas.map((d, k) => ({ ...d, categoria, posicao: ordem[k] })),
+      ...duplas.filter((d) => !cabecas.includes(d)).map((d, i) => ({ ...d, categoria, posicao: resto[i] })),
+    ]
   })
 }
 
+// Chave mista de uma categoria. Recebe o Estado completo (resultados com prefixo `ouro:`/`prata:`, sem naipe).
 export function categoryBracket(categoria: Categoria, { jogadores, duplas, resultados }: Pick<Estado, 'jogadores' | 'duplas' | 'resultados'>) {
   const nome = (id: number) => jogadores.find((j) => j.id === id)?.nome
-  const teams = duplas.filter((d) => d.categoria === categoria).sort((x, y) => x.posicao - y.posicao)
-    .map((d) => `${nome(d.jogador1)} & ${nome(d.jogador2)}`)
-  return teams.length > 1 ? buildBracket(teams, resultados, `${categoria}:`) : []
+  const ds = duplas.filter((d) => d.categoria === categoria)
+  if (ds.length < 2) return []
+  const teams: (string | null)[] = Array(2 ** Math.ceil(Math.log2(ds.length))).fill(null)
+  for (const d of ds) teams[d.posicao] = `${nome(d.jogador1)} & ${nome(d.jogador2)}`
+  return buildBracket(teams, resultados, `${categoria}:`)
+}
+
+// Todos os jogos do torneio (grupos e chaves das duas categorias), com a fase por extenso.
+// `genero` só nos jogos de grupo (as chaves são mistas). `final` = jogo que decide o campeão de uma chave.
+// Folgas não são jogos e ficam de fora.
+export type JogoNaQuadra = { genero?: Genero; fase: string; m: Match; final?: Categoria }
+// Chave do jogo em `Estado.resultados`: `feminino:A-2` ou `ouro:0-1`.
+export const partidaId = ({ genero, m }: JogoNaQuadra) => genero ? `${genero}:${m.id}` : m.id
+export function todosJogos(e: Estado): JogoNaQuadra[] {
+  const out: JogoNaQuadra[] = []
+  for (const genero of GENEROS) {
+    const v = naipe(e, genero)
+    for (const [g, js] of groups(v.jogadores))
+      for (const m of groupMatches(g, js, v.resultados)) out.push({ genero, fase: `Grupo ${g}`, m })
+  }
+  for (const c of CATEGORIAS) {
+    const rounds = categoryBracket(c, e)
+    rounds.forEach((round, r) => round.forEach((m) => m.bye || out.push({ m,
+      fase: `${c === 'ouro' ? 'Ouro' : 'Prata'} · ${roundName(r, rounds.length)}`, final: r === rounds.length - 1 ? c : undefined })))
+  }
+  return out
+}
+
+// Jogos que estavam ao vivo e passaram a finalizados com vencedor entre dois estados (comemoração na tela principal).
+// Exigir "estava ao vivo" evita festa em massa ao restaurar o mock ou ao abrir a página.
+export function recemFinalizados(antes: Estado, depois: Estado): JogoNaQuadra[] {
+  return todosJogos(depois).filter((j) =>
+    j.m.status === 'finalizado' && j.m.winner && antes.resultados[partidaId(j)]?.status === 'ao_vivo')
+}
+
+// Letreiro da tela principal: jogos não finalizados com quadra e duplas definidas, das duas categorias; ao vivo primeiro.
+export function jogosNaQuadra(e: Estado): JogoNaQuadra[] {
+  return todosJogos(e).filter(({ m }) => m.status !== 'finalizado' && m.quadra != null && m.a_team && m.b_team)
+    .sort((x, y) => Number(y.m.status === 'ao_vivo') - Number(x.m.status === 'ao_vivo'))
 }

@@ -5,21 +5,21 @@
 [data-theme='praia'] {
   --bg: #fdf6e3;
   --surface: #ffffff;
-  --text: #1f3a4d;
-  --muted: #7a8b99;
-  --border: #e6d9b8;
-  --primary: #0e7c9b;
+  --text: #132b3c;
+  --muted: #566876;
+  --border: #cbb98c;
+  --primary: #0b6a85;
   --primary-text: #ffffff;
   --live: #f2994a;
-  --winner: #0e7c9b;
+  --winner: #0b6a85;
 }
 
 [data-theme='noturno'] {
-  --bg: #0f1420;
+  --bg: #0b0f19;
   --surface: #1a2233;
-  --text: #e8edf5;
-  --muted: #8592a8;
-  --border: #2a3550;
+  --text: #f3f6fb;
+  --muted: #a3afc3;
+  --border: #3e4c6e;
   --primary: #c6f432;
   --primary-text: #0f1420;
   --live: #ff4d6d;
@@ -29,33 +29,33 @@
 [data-theme='morango'] {
   --bg: #fff0f3;
   --surface: #ffffff;
-  --text: #4a1020;
-  --muted: #a06a78;
-  --border: #f6c6d2;
-  --primary: #d7263d;
+  --text: #3a0a18;
+  --muted: #844a59;
+  --border: #e9a0b3;
+  --primary: #bf1d33;
   --primary-text: #ffffff;
   --live: #2e9e4f;
-  --winner: #d7263d;
+  --winner: #bf1d33;
 }
 
 [data-theme='light'] {
   --bg: #f5f5f5;
   --surface: #ffffff;
-  --text: #1a1a1a;
-  --muted: #6b6b6b;
-  --border: #dddddd;
-  --primary: #2563eb;
+  --text: #111111;
+  --muted: #555555;
+  --border: #bdbdbd;
+  --primary: #1d4ed8;
   --primary-text: #ffffff;
   --live: #dc2626;
-  --winner: #2563eb;
+  --winner: #1d4ed8;
 }
 
 [data-theme='dark'] {
-  --bg: #121212;
+  --bg: #0c0c0c;
   --surface: #1e1e1e;
-  --text: #e6e6e6;
-  --muted: #9a9a9a;
-  --border: #333333;
+  --text: #f2f2f2;
+  --muted: #b0b0b0;
+  --border: #4d4d4d;
   --primary: #60a5fa;
   --primary-text: #121212;
   --live: #f87171;
@@ -66,8 +66,8 @@
   --bg: #282a36;
   --surface: #44475a;
   --text: #f8f8f2;
-  --muted: #6272a4;
-  --border: #6272a4;
+  --muted: #b4bfe6;
+  --border: #7d8bbd;
   --primary: #bd93f9;
   --primary-text: #282a36;
   --live: #ff5555;
@@ -77,9 +77,9 @@
 [data-theme='gruvbox'] {
   --bg: #282828;
   --surface: #3c3836;
-  --text: #ebdbb2;
-  --muted: #a89984;
-  --border: #504945;
+  --text: #fbf1c7;
+  --muted: #bdae93;
+  --border: #665c54;
   --primary: #fabd2f;
   --primary-text: #282828;
   --live: #fb4934;
