@@ -113,25 +113,44 @@ export function groups(jogadores: Jogador[]): [string, Jogador[]][] {
 // Grupo de 4: as 3 formas de dividir em duas duplas, todas contra todas. Grupo incompleto ainda não tem jogos.
 const PAIRS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]]
 
-export type GroupMatch = Match & { a_ids: number[]; b_ids: number[] }
+// `desempate`: jogo simples (1x1) entre jogadores empatados no grupo; não conta em V/SG/GF, só decide a ordem dos empatados.
+export type GroupMatch = Match & { a_ids: number[]; b_ids: number[]; desempate?: boolean }
 
 export function groupMatches(grupo: string, js: Jogador[], results: Record<string, Result>): GroupMatch[] {
   if (js.length !== 4) return []
-  return PAIRS.map(([pa, pb], i) => {
+  const base: GroupMatch[] = PAIRS.map(([pa, pb], i) => {
     const id = `${grupo}-${i}`
     const res = results[id] ?? EMPTY
     const [a_team, b_team] = [pa, pb].map((p) => p.map((k) => js[k].nome).join(' & '))
     return { id, ...res, a_team, b_team, winner: winnerOf(res, a_team, b_team),
       a_ids: pa.map((k) => js[k].id), b_ids: pb.map((k) => js[k].id) }
   })
+  if (base.some((m) => m.status !== 'finalizado')) return base
+  // Com os 3 jogos encerrados, quem ficou empatado em tudo (V, SG e GF) joga 1x1 contra cada outro empatado:
+  // 2 empatados = 1 jogo, 3 empatados = 3 jogos. O id leva os ids dos jogadores, para um resultado não valer para outro empate.
+  // shortcut: 4 empatados (só com jogos terminados empatados) não geram desempate; tratar se o torneio permitir empate.
+  const linhas = [...pontos(js, base).values()].sort(cmp)
+  const extra: GroupMatch[] = []
+  for (const l of linhas) {
+    const empatados = linhas.filter((o) => cmp(l, o) === 0)
+    if (empatados[0] !== l || empatados.length < 2 || empatados.length > 3) continue
+    empatados.forEach((x, i) => empatados.slice(i + 1).forEach((y) => {
+      const id = `${grupo}-d${x.jogador.id}x${y.jogador.id}`
+      const res = results[id] ?? EMPTY
+      extra.push({ id, ...res, a_team: x.jogador.nome, b_team: y.jogador.nome, winner: winnerOf(res, x.jogador.nome, y.jogador.nome),
+        a_ids: [x.jogador.id], b_ids: [y.jogador.id], desempate: true })
+    }))
+  }
+  return [...base, ...extra]
 }
 
 export type Linha = { jogador: Jogador; v: number; saldo: number; games: number }
 
-// Classificação individual: vitórias, depois saldo de games, depois games feitos.
-export function standings(grupo: string, js: Jogador[], results: Record<string, Result>): Linha[] {
+const cmp = (x: Linha, y: Linha) => y.v - x.v || y.saldo - x.saldo || y.games - x.games
+
+function pontos(js: Jogador[], ms: GroupMatch[]) {
   const rows = new Map(js.map((j) => [j.id, { jogador: j, v: 0, saldo: 0, games: 0 }]))
-  for (const m of groupMatches(grupo, js, results)) {
+  for (const m of ms) {
     if (m.status !== 'finalizado') continue
     for (const [ids, feitos, sofridos] of [[m.a_ids, m.a, m.b], [m.b_ids, m.b, m.a]] as const) {
       for (const id of ids) {
@@ -142,7 +161,16 @@ export function standings(grupo: string, js: Jogador[], results: Record<string, 
       }
     }
   }
-  return [...rows.values()].sort((x, y) => y.v - x.v || y.saldo - x.saldo || y.games - x.games)
+  return rows
+}
+
+// Classificação individual: vitórias, depois saldo de games, depois games feitos; empate em tudo vai para os jogos de desempate
+// (vitórias neles, depois saldo, depois games).
+export function standings(grupo: string, js: Jogador[], results: Record<string, Result>): Linha[] {
+  const ms = groupMatches(grupo, js, results)
+  const des = pontos(js, ms.filter((m) => m.desempate))
+  return [...pontos(js, ms.filter((m) => !m.desempate)).values()]
+    .sort((x, y) => cmp(x, y) || cmp(des.get(x.jogador.id)!, des.get(y.jogador.id)!))
 }
 
 // Vagas da 1ª rodada de uma chave com n duplas: a chave tem o tamanho da próxima potência de 2 e as folgas
@@ -223,7 +251,7 @@ export function todosJogos(e: Estado): JogoNaQuadra[] {
   for (const genero of GENEROS) {
     const v = naipe(e, genero)
     for (const [g, js] of groups(v.jogadores))
-      for (const m of groupMatches(g, js, v.resultados)) out.push({ genero, fase: `Grupo ${g}`, m })
+      for (const m of groupMatches(g, js, v.resultados)) out.push({ genero, fase: `Grupo ${g}${m.desempate ? ' · Desempate' : ''}`, m })
   }
   for (const c of CATEGORIAS) {
     const rounds = categoryBracket(c, e)

@@ -171,8 +171,8 @@ async function liberarNaipe(c: pg.PoolClient, g: Genero) {
   await c.query('delete from duplas')
 }
 
-// Naipe:grupo-jogo (ex.: feminino:A-2) ou categoria:rodada-jogo da chave mista (ex.: ouro:0-1).
-const PARTIDA = /^((feminino|masculino):([A-Z]|[1-9]\d?)-[0-2]|(ouro|prata):\d{1,2}-\d{1,3})$/
+// Naipe:grupo-jogo (ex.: feminino:A-2), desempate 1x1 com os ids dos jogadores (ex.: feminino:A-d3x7) ou categoria:rodada-jogo da chave mista (ex.: ouro:0-1).
+const PARTIDA = /^((feminino|masculino):([A-Z]|[1-9]\d?)-([0-2]|d\d{1,9}x\d{1,9})|(ouro|prata):\d{1,2}-\d{1,3})$/
 const isScore = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 99
 
 // ---- Desfazer ----

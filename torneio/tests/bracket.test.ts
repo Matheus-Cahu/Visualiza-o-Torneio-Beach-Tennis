@@ -29,6 +29,23 @@ test('classificação: vitórias, depois saldo, depois games', () => {
   assert.deepEqual(st.map((l) => [l.jogador.nome, l.v, l.saldo]), [['Ana', 3, 8], ['Bia', 1, 0], ['Duda', 1, -2], ['Carla', 1, -6]])
 })
 
+test('desempate: 2 empatados jogam 1 jogo 1x1, 3 empatados jogam entre si', () => {
+  const js = jogadores.slice(0, 4) // Ana, Bia, Carla, Duda
+  // Ana vence os 3; Bia fica com saldo -2; Carla e Duda empatam em tudo (1V, -4, 11 GF).
+  const r2: Record<string, Result> = { 'A-0': fin(6, 2), 'A-1': fin(6, 3), 'A-2': fin(6, 3) }
+  const des2 = groupMatches('A', js, r2).filter((m) => m.desempate)
+  assert.deepEqual(des2.map((m) => [m.a_team, m.b_team]), [['Carla', 'Duda']])
+  assert.deepEqual(standings('A', js, r2).map((l) => l.jogador.nome), ['Ana', 'Bia', 'Carla', 'Duda']) // sem resultado: ordem atual
+  assert.deepEqual(standings('A', js, { ...r2, [des2[0].id]: fin(2, 6) }).map((l) => l.jogador.nome), ['Ana', 'Bia', 'Duda', 'Carla'])
+  // Ana vence os 3 por 6x3: as outras 3 ficam empatadas em tudo → 3 jogos entre elas.
+  const r3: Record<string, Result> = { 'A-0': fin(6, 3), 'A-1': fin(6, 3), 'A-2': fin(6, 3) }
+  const des3 = groupMatches('A', js, r3).filter((m) => m.desempate)
+  assert.deepEqual(des3.map((m) => [m.a_team, m.b_team]), [['Bia', 'Carla'], ['Bia', 'Duda'], ['Carla', 'Duda']])
+  const r3b = { ...r3, [des3[0].id]: fin(2, 6), [des3[1].id]: fin(2, 6), [des3[2].id]: fin(6, 1) }
+  assert.deepEqual(standings('A', js, r3b).map((l) => l.jogador.nome), ['Ana', 'Carla', 'Duda', 'Bia'])
+  assert.equal(groupMatches('A', js, { 'A-0': fin(6, 2), 'A-1': fin(6, 5), 'A-2': fin(6, 3) }).length, 3) // sem empate, sem jogo extra
+})
+
 // Torneio completo: `grupos` grupos de 4 por naipe, todos os jogos de grupo finalizados (resultados com prefixo de naipe).
 function torneio(grupos: number) {
   const js: Jogador[] = (['feminino', 'masculino'] as Genero[]).flatMap((genero, gi) => Array.from({ length: grupos * 4 }, (_, i) => ({
@@ -83,6 +100,13 @@ test('folgas ficam com as duplas de melhor média na fase de grupos, 1ª e 2ª e
   const resultados: Record<string, Result> = {}
   for (const genero of ['feminino', 'masculino'])
     for (let g = 0; g < 6; g++) for (let k = 0; k < 3; k++) resultados[`${genero}:${String.fromCharCode(65 + g)}-${k}`] = fin(6, g)
+  // Bia, Carla e Duda empatam em tudo em cada grupo: desempates com vitória de quem está à esquerda.
+  for (const genero of ['feminino', 'masculino'] as Genero[]) {
+    const v = naipe({ jogadores: js, resultados, duplas: [], quadras: [], grupos: [], logo: null }, genero)
+    for (const [g, membros] of groups(v.jogadores))
+      for (const m of groupMatches(g, membros, v.resultados)) if (m.desempate) resultados[`${genero}:${m.id}`] = fin(6, 0)
+  }
+  assert.throws(() => sortear(js, { ...resultados, 'feminino:A-d2x3': { a: 0, b: 0, status: 'agendado' } }), /em aberto/)
   const linhas = new Map<number, { v: number; saldo: number; games: number }>()
   for (const genero of ['feminino', 'masculino'] as Genero[]) {
     const v = naipe({ jogadores: js, resultados, duplas: [], quadras: [], grupos: [], logo: null }, genero)

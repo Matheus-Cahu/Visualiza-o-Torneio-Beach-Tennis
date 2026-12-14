@@ -414,6 +414,8 @@ function Admin({ estado, genero, api }: { estado: Estado; genero: Genero; api: A
         <section key={g}>
           <h3>Grupo {g}</h3>
           {js.length !== 4 && <p className="nota">Grupo incompleto ({js.length}/4): os jogos aparecem quando tiver 4 jogadores.</p>}
+          {groupMatches(g, js, estado.resultados).some((m) => m.desempate) &&
+            <p className="nota">Empate na classificação: os empatados jogam 1x1 entre si (jogos no fim do grupo).</p>}
           {groupMatches(g, js, estado.resultados).map(match)}
         </section>
       ))}
